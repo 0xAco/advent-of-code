@@ -1,9 +1,30 @@
 #!/usr/bin/env python3
 import sys
 
+verbose = len(sys.argv) == 4
+
 def usage():
   ''' prints a helper line when the command is badly formatted '''
   print("usage: ./template.py {1|2} <input_path>")
+
+def retrieve_args():
+  ''' retrieves mode (1 or 2) and path (input file) '''
+  mode = 1
+  path = ''
+  
+  if (len(sys.argv) <2):
+    usage()
+    exit(1)
+  elif (len(sys.argv) == 2):
+    path = sys.argv[1]
+  elif (len(sys.argv) == 3 or len(sys.argv) == 4):
+    mode = (int)(sys.argv[1]) # 1 or 2
+    path = sys.argv[2]
+  else:
+    usage()
+    exit(1)
+  
+  return (mode, path)
 
 def solve(mode, path):
   ''' routes the program to base request or second one '''
@@ -11,24 +32,22 @@ def solve(mode, path):
 
 def read_input(path):
   ''' reads the input file and parses it according to the request '''
-  with open('r') as input_file:
+  with open(path, 'r') as input_file:
+    input_data = {}
     for line in input_file:
       # todo
-      # input_data = 
-      print(todo)
-  return #input_data
+      print(line)
+  return input_data
 
 def solve_part_one(path):
+  input_data = read_input(path)
   return 0
 
 def solve_part_two(path):
+  input_data = read_input(path)
   return 0
 
 # main
-if (len(sys.argv) <3):
-  usage()
-  exit(1)
-
-mode = (int)(sys.argv[1]) # 1 or 2
-path = sys.argv[2]
+(mode, path) = retrieve_args()
+print("MODE:", mode, "\nPATH:", path)
 print(solve(mode, path))
