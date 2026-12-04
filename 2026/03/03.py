@@ -37,7 +37,7 @@ def read_input(path):
   return input_data
 
 def is_inbound(d, i, j):
-  return i < len(d) and j < len(d[0])
+  return i >= 0 and j >= 0 and i < len(d) and j < len(d[0])
 
 def find_squares(d, tli, tlj):
   nb_squares = 0
@@ -57,16 +57,22 @@ def find_squares(d, tli, tlj):
 def find_squares_rotated(d, tli, tlj):
   nb_squares = 0
 
-  # handle last column + last line
+  # handle first col + last col + last line
+  if tlj == 0: return 0
   if tli >= len(d[0]) - 1: return 0
   if tlj >= len(d) - 1: return 0
 
-  print("top corner:", tli, tlj)
+  # print("top corner:", tli, tlj)
 
   for i in range(tli+1, len(d)):
-    for j in range(len(d[0])):
+    for j in range(tlj+1, len(d[0])):
       if d[i][j] == "#":
-        print("found #", i, j)
+        dl = j - tlj
+        dh = i - tli
+        (bri, brj) = (i +dl,   j -dh)
+        (bli, blj) = (bri -dh, brj -dl)
+        if is_inbound(d, bri, brj) and d[bri][brj] == "#" and is_inbound(d, bli, blj) and d[bli][blj] == "#":
+          nb_squares += 1
 
   return nb_squares
 
@@ -85,13 +91,15 @@ def solve_part_one(path):
 
 def solve_part_two(path):
   input_data = read_input(path)
-  res = solve_part_one(path)
+  res1 = solve_part_one(path)
+  res2 = res1
   # calculate only rotated squares
   for i in range(len(input_data)):
     for j in range(len(input_data[i])):
       # try to find # as the top corner
-      if input_data[i][j] == '#': res += find_squares_rotated(input_data, i, j)
-  return res
+      if input_data[i][j] == '#': res2 += find_squares_rotated(input_data, i, j)
+  print("right:", res1, "rotated:", res2-res1)
+  return res2
 
 # main
 (mode, path) = retrieve_args()
