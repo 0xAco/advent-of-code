@@ -39,6 +39,31 @@ def read_input(path):
       # regex time!
       return (re.findall("\[(\S*)\]", line))
 
+def apply_button(b, n):
+  ''' apply button b to value n '''
+  newn = n
+  if (b == 'oct'):
+    if verbose: print(n, [b], "oct")
+    newn = int(str(oct(n))[2:])
+  elif (b == 'bksp'):
+    if verbose: print(n, [b], "bksp")
+    if len(str(n)) == 1: newn = 0
+    else: newn = int(str(n)[:-1])
+  elif b.count('->'):
+    (s, d) = b.split('->')
+    if verbose: print(n, [b], "replace")
+    newn = int(str(n).replace(s, d))
+  elif b[0] == '*':
+    if verbose: print(n, [b], "multiply")
+    newn = n * int(b[1:])
+  elif b[0] == '/':
+    if verbose: print(n, [b], "divide")
+    newn = n // int(b[1:])
+  else:
+    if verbose: print(n, [b], "append")
+    newn = int(str(n) + b)
+  return newn
+
 def solve_part_one(path):
   buttons = read_input(path)
   print(buttons)
@@ -47,74 +72,37 @@ def solve_part_one(path):
   numbers[0].add(0) # initial value
   for i in range(depth): # 3 button presses at most
     for n in numbers[i]: # compute next depth based on previous one
-      newn = n
-      for b in buttons:
-        if (b == 'oct'):
-          if verbose: print(n, [b], "oct")
-          newn = int(str(oct(n))[2:])
-        elif (b == 'bksp'):
-          if verbose: print(n, [b], "bksp")
-          if len(str(n)) == 1: newn = 0
-          else: newn = int(str(n)[:-1])
-        elif b.count('->'):
-          (s, d) = b.split('->')
-          if verbose: print(n, [b], "replace")
-          newn = int(str(n).replace(s, d))
-        elif b[0] == '*':
-          if verbose: print(n, [b], "multiply")
-          newn = n * int(b[1:])
-        elif b[0] == '/':
-          if verbose: print(n, [b], "divide")
-          newn = n // int(b[1:])
-        else:
-          if verbose: print(n, [b], "append")
-          newn = int(str(n) + b)
-        
+      for b in buttons: # apply every button
+        newn = apply_button(b, n)
         numbers[i+1].add(newn)
-    for i in range(1, depth+1):
-      numbers[0] = numbers[0].union(numbers[i])
-    res = 0
-    for n in numbers[0]:
-      res += n
+    numbers[0] = numbers[0].union(numbers[i+1])
+  res = 0
+  for n in numbers[0]:
+    res += n
   return res
 
 def solve_part_two(path):
   buttons = read_input(path)
   print(buttons)
-  depth = 100 # HANDLE WITH CARE
-  numbers = { i:set() for i in range(depth+1) }
-  numbers[0].add(0) # initial value
-  for i in range(depth): # 3 button presses at most
-    for n in numbers[i]: # compute next depth based on previous one
-      newn = n
-      for b in buttons:
-        if (b == 'oct'):
-          if verbose: print(n, [b], "oct")
-          newn = int(str(oct(n))[2:])
-        elif (b == 'bksp'):
-          if verbose: print(n, [b], "bksp")
-          if len(str(n)) == 1: newn = 0
-          else: newn = int(str(n)[:-1])
-        elif b.count('->'):
-          (s, d) = b.split('->')
-          if verbose: print(n, [b], "replace")
-          newn = int(str(n).replace(s, d))
-        elif b[0] == '*':
-          if verbose: print(n, [b], "multiply")
-          newn = n * int(b[1:])
-        elif b[0] == '/':
-          if verbose: print(n, [b], "divide")
-          newn = n // int(b[1:])
-        else:
-          if verbose: print(n, [b], "append")
-          newn = int(str(n) + b)
-        
-        if len(str(newn)) <= 4: numbers[i+1].add(newn)
-    for i in range(1, depth+1):
-      numbers[0] = numbers[0].union(numbers[i])
-    res = 0
-    for n in numbers[0]:
-      res += n
+  depth = 1
+  numbers = { 0: {0} }
+  setprevlen = -1
+  while (True): # compute new depth
+    numbers[depth] = set()
+    for n in numbers[depth-1]: # compute next depth based on previous one
+      for b in buttons: # apply every button
+        newn = apply_button(b, n)
+        if len(str(newn)) <= 4: # screen has 4 digits max
+          numbers[depth].add(newn)
+    numbers[0] = numbers[0].union(numbers[depth])
+    if setprevlen == len(numbers[0]): break
+    setprevlen = len(numbers[0])
+    depth += 1
+
+  print("stabilized at depth", depth)
+  res = 0
+  for n in numbers[0]:
+    res += n
   return res
 
 # main
