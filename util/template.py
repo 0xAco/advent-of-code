@@ -36,18 +36,18 @@ def read_input(path):
     input_data = {}
     for line in input_file:
       # todo
-      print(line)
+      print(line, end="")
   return input_data
 
 def solve_part_one(path):
   input_data = read_input(path)
-  return 0
+  return -1
 
 def solve_part_two(path):
   input_data = read_input(path)
-  return 0
+  return -1
 
 # main
 (mode, path) = retrieve_args()
 print("MODE:", mode, "\nPATH:", path)
-print(solve(mode, path))
+print("RESULT:", solve(mode, path))
