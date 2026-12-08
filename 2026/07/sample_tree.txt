@@ -1,0 +1,11 @@
+      SHOVEL
+       / \
+      C   F
+     /
+    D
+   / \
+  B   E
+ /
+A
+
+unrelevant: G, H

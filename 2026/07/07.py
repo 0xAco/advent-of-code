@@ -1,5 +1,19 @@
 #!/usr/bin/env python3
 import sys
+import re
+
+class Node:
+  def __init__(self, d, c=None, l=None, r=None, desc=""):
+    self.data = d
+    self.coords = c
+    self.left = l
+    self.right = r
+    self.desc = desc
+
+  def __str__(self):
+     return f"{self.data}@{'unknown' if self.coords is None else self.coords}, {'None' if self.left is None else self.left}, {'None' if self.right is None else self.right}, {self.desc}"
+  def __repr__(self):
+    return self.__str__()
 
 verbose = len(sys.argv) == 4
 
@@ -35,17 +49,55 @@ def read_input(path):
   with open(path, 'r') as input_file:
     input_data = {}
     for line in input_file:
-      # todo
-      print(line, end="")
+      splitted = line.strip('\n').split(' ')
+      
+      data = splitted[0]
+      coords = None
+      left = None
+      right = None
+      match splitted[2]:
+        case "at": # known coordinates
+          coords = [int(n) for n in splitted[3].split(',')]
+        case s if re.search(r"\+|-\d+", s): # relative to another point
+          left = splitted[4]
+        case "between": # between 2 other points
+          left = splitted[3]
+          right = splitted[5]
+        case _:
+          print("wrong input format:", splitted[2])
+      input_data[data] = Node(data, coords, left, right, splitted[2:])
   return input_data
+
+def dfs(root, input_data):
+  # a leaf always knows its coords
+  if root.coords: return root.coords
+  
+  # recusively compute coordinates
+  if root.right:
+    # compute the middle of 2 points
+    (lx, ly) = dfs(input_data[root.left], input_data)
+    (rx, ry) = dfs(input_data[root.right], input_data)
+    root.coords = [(rx + lx) //2, (ry + ly) //2]
+    return root.coords
+  else:
+    # compute the translation from left side
+    (lx, ly) = dfs(input_data[root.left], input_data)
+    (dx, dy) = [int(x) for x in root.desc[0].split(',')]
+    root.coords = [lx + dx, ly + dy]
+    return root.coords
+
 
 def solve_part_one(path):
   input_data = read_input(path)
-  return -1
+  shovel = dfs(input_data['SHOVEL'], input_data)
+  print(shovel)
+  return f"{shovel[0]},{shovel[1]}"
 
 def solve_part_two(path):
   input_data = read_input(path)
-  return -1
+  # target = dfs(input_data['X'], input_data)
+  # print(target) # no workey since X relatives have no entry
+  return f"{shovel[0]},{shovel[1]}"
 
 # main
 (mode, path) = retrieve_args()
