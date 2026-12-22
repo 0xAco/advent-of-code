@@ -10,8 +10,39 @@ trace_price = {
   'F': 5,
   '7': 7,
   'L': 11,
-  'J': 12,
+  'J': 13,
 }
+
+directions = {
+  'TOP': 0,
+  'RIGHT': 1,
+  'BOTTOM': 2,
+  'LEFT': 3,
+}
+opp_dir = {
+  'TOP': 'BOTTOM',
+  'RIGHT': 'LEFT',
+  'BOTTOM': 'TOP',
+  'LEFT': 'RIGHT',
+}
+
+# symbol: [T, R, B, L]
+trace_open = {
+  '|': [1,0,1,0],
+  '-': [0,1,0,1],
+  'F': [0,1,1,0],
+  '7': [0,0,1,1],
+  'L': [1,1,0,0],
+  'J': [1,0,0,1],
+  '#': [0,0,0,0],
+  '.': [1,1,1,1],
+}
+
+def is_open(symbol, direction, forced=False):
+  if forced and symbol == '.': return False
+  table = trace_open.get(symbol)
+  if table is None: return False
+  return bool(table[directions[direction]])
 
 def usage():
   ''' prints a helper line when the command is badly formatted '''
@@ -46,37 +77,77 @@ def read_input(path):
     input_data = [list(l.strip()) for l in input_file]
   return input_data
 
+def compute_board(board):
+  ''' computes the printing time for the board '''
+  res = 0
+  for i, line in enumerate(board):
+    for j, symbol in enumerate(line):
+      price = trace_price.get(symbol)
+      if not price: continue
+      res += price * (1 + i + j*1000)
+  return res
+
+def get_symbol_from(board, coords, direction):
+  (i, j) = coords
+  ni = i
+  nj = j
+  match direction:
+    case 'TOP': ni -= 1
+    case 'RIGHT': nj += 1
+    case 'BOTTOM': ni += 1
+    case 'LEFT': nj -= 1
+  if ni < 0 or ni >= len(board): return '#'
+  if nj < 0 or nj >= len(board[0]): return '#'
+  return board[ni][nj]
+
 def solve_part_one(path):
   input_data = read_input(path)
-  print('    0    1    2    3    4    5')
-  for i, l in enumerate(input_data):
-    print(i, l)
-    if i == 0: # first line
-      for j, c in enumerate(l):
-        if j == 0: l[j] = 'F'
-        elif j == len(l)-1: l[j] = '7'
-        else:
-          if l[j-1] == '#': l[j] = 'F'
-          if l[j+1] == '#': l[j] = '7'
-          if l[j-1] == '-' or l[j-1] == 'F': # can be - or 7
-            if l[j+1] == '7': l[j] = '-'
-          if l[j+1] == '-' or l[j+1] == '7': # can be - or F
-            if l[j+1] == 'F': l[j] = '-'
-    elif i == len(input_data)-1: # last line
-      for j, c in enumerate(l):
-        if j == 0: l[j] = 'L'
-        elif j == len(l)-1: l[j] = 'J'
-        else:
-          if l[j-1] == '#': l[j] = 'L'
-          if l[j+1] == '#': l[j] = 'J'
-          if l[j-1] == '-' or l[j-1] == 'L': # can be - or J
-            if l[j+1] == 'J': l[j] = '-'
-          if l[j+1] == '-' or l[j+1] == 'J': # can be - or L
-            if l[j+1] == 'L': l[j] = '-'
-    else: # every middle line
-      pass
-  print(input_data)
-  return -1
+  prevcost = -1
+  cost = compute_board(input_data)
+  # print("initial cost:", cost)
+  while (cost != prevcost):
+    # print('    0    1    2    3    4    5')
+    for i, line in enumerate(input_data):
+      # print(i, line)
+      for j, trace in enumerate(line):
+        if trace == '.': 
+          # test neighbors
+          opened = ''
+          for d in directions:
+            neigh = get_symbol_from(input_data, [i, j], d)
+            # print(f"{trace}@[{i},{j}], TOP, {neigh} is open towards me? {is_open(neigh, opp_dir['TOP'])}")
+            opened += str(int(is_open(neigh, opp_dir[d], True)))
+          # print(f"{trace}@[{i},{j}], {opened}")
+          match opened: # TRBL
+            case '0011': input_data[i][j] = '7'
+            case '0101': input_data[i][j] = '-'
+            case '0110': input_data[i][j] = 'F'
+            case '1001': input_data[i][j] = 'J'
+            case '1010': input_data[i][j] = '|'
+            case '1100': input_data[i][j] = 'L'
+          if input_data[i][j] != '.': continue
+          # detect forced traces
+          forced = ''
+          for d in directions:
+            neigh = get_symbol_from(input_data, [i, j], d)
+            # print(f"{trace}@[{i},{j}], TOP, {neigh} is open towards me? {is_open(neigh, opp_dir['TOP'])}")
+            forced += str(int(is_open(neigh, opp_dir[d])))
+          # print(f"{trace}@[{i},{j}], {forced}")
+          match forced: # TRBL
+            case '0011': input_data[i][j] = '7'
+            case '0101': input_data[i][j] = '-'
+            case '0110': input_data[i][j] = 'F'
+            case '1001': input_data[i][j] = 'J'
+            case '1010': input_data[i][j] = '|'
+            case '1100': input_data[i][j] = 'L'
+    prevcost = cost
+    cost = compute_board(input_data)
+    # print(f"cost: {cost}, prevcost: {prevcost}")
+  
+  for l in input_data:
+    print(''.join(l))
+  print(cost)
+  return cost
 
 def solve_part_two(path):
   input_data = read_input(path)
@@ -85,4 +156,7 @@ def solve_part_two(path):
 # main
 (mode, path) = retrieve_args()
 print("MODE:", mode, "\nPATH:", path)
-print("RESULT:", solve(mode, path))
+printtime = solve(mode, path)
+print("RESULT:", printtime)
+
+# sample2 print time = 1853455
