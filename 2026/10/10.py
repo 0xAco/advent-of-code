@@ -2,6 +2,13 @@
 import sys
 from collections import deque
 
+directions = {
+  'TOP': 0,
+  'RIGHT': 1,
+  'BOTTOM': 2,
+  'LEFT': 3,
+}
+
 verbose = len(sys.argv) == 4
 
 def usage():
@@ -35,42 +42,74 @@ def read_input(path):
   ''' reads the input file and parses it according to the request '''
   with open(path, 'r') as input_file:
     input_data = []
-    robot = None
+    robots = []
+    region = []
     for i, line in enumerate(input_file):
-      if not robot:
-        j = line.find('@')
-        if j > -1: robot = [i, j]
+      if line == '\n':
+        robots.append(region)
+        region = []
+      for j, c in enumerate(line):
+        if c == '@': region.append([i, j])
       input_data.append([l for l in line.strip()])
-    return input_data, robot
+    robots.append(region) # last region
+    return input_data, robots
 
-def bfs(grid, src):
-  res = { 0: set(src) } # vertices for each distance
-
-  # loop variables
-  visited = set()
-  queue = deque(src)
-  d = {src: 0} # distance of each vertex from src
-  while len(queue) > 0:
-    u = queue.popleft()
-    if u in visited: continue
-    # for each neighbor v of u
-    for v in graph[u]:
-      if v in visited: continue
-      d[v] = d[u] +1
-      res.setdefault(d[v], set()).add(v)
-      queue.append(v)
-    visited.add(u)
+def calculate_neighbors(coords, grid):
+  res = []
+  for d in directions:
+    ni, nj = coords
+    match d:
+      case 'TOP': ni -= 1
+      case 'RIGHT': nj += 1
+      case 'BOTTOM': ni += 1
+      case 'LEFT': nj -= 1
+    if grid[ni][nj] == '#': continue
+    res.append([ni, nj])
   return res
 
+def listos(coords):
+  return str(coords[0]) + ',' + str(coords[1])
+
+def bfs(grid, src):
+  # loop variables
+  visited = set()
+  strsrc = listos(src)
+  queue = deque([src])
+  d = {strsrc: 0} # distance of each vertex from src
+  while len(queue) > 0:
+    u = queue.popleft()
+    stru = listos(u)
+    print(f"u: {stru} = {grid[u[0]][u[1]]}")
+    # for each neighbor v of u
+    for v in calculate_neighbors(u, grid):
+      strv = listos(v)
+      print(f"\tv: {strv} = {grid[v[0]][v[1]]}")
+      if strv in visited: continue
+      d[strv] = d[stru] +1
+      if grid[v[0]][v[1]] == 'S': return d[strv]
+      queue.append(v)
+    visited.add(stru)
+  return -1
+
 def solve_part_one(path):
-  input_data, robot = read_input(path)
+  input_data, robots = read_input(path)
 
   for l in input_data:
     print(''.join(l))
-  print(robot)
+  print(f"robots: {robots}")
 
-  res = bfs(input_data, robot)
-  return -1
+  res = 1
+  for region in robots:
+    regsteps = 0
+    for robot in region:
+      print(f"robot: {input_data[robot[0]][robot[1]]}{robot}")
+      steps = bfs(input_data, robot)
+      print(f"robot: {robot}, steps: {steps}")
+      regsteps += steps
+    print(regsteps)
+    res *= regsteps
+    
+  return res
 
 def solve_part_two(path):
   input_data = read_input(path)
